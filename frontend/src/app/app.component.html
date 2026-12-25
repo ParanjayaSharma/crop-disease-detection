@@ -1,0 +1,129 @@
+<div class="page">
+  <header class="header">
+    <p class="eyebrow">Field diagnostic tool</p>
+    <h1 class="title">AgriScan</h1>
+    <p class="tagline">
+      Photograph a Paddy, Sugarcane, or Wheat leaf to get an instant diagnosis and field notes.
+    </p>
+  </header>
+
+  <main class="layout">
+    <!-- Specimen panel -->
+    <section class="panel tray">
+      <h2 class="panel-label">01 — Specimen</h2>
+
+      <div
+        class="dropzone"
+        [class.dragging]="isDragging"
+        [class.has-image]="previewUrl"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        (click)="openFileBrowser()"
+      >
+        <img *ngIf="previewUrl" [src]="previewUrl" alt="Selected leaf" class="preview-img" />
+
+        <div *ngIf="!previewUrl" class="dropzone-empty">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path
+              d="M12 21c-4.5-2.2-7-5.6-7-9.5C5 7.4 8.1 4 12 3c3.9 1 7 4.4 7 8.5 0 3.9-2.5 7.3-7 9.5z"
+            />
+            <path d="M12 21V8" />
+            <path d="M12 12c0-3 2-5 5-5" />
+          </svg>
+          <p class="dropzone-title">Drop a leaf photo here</p>
+          <p class="hint">or click to browse · JPG, PNG, WEBP</p>
+        </div>
+      </div>
+
+      <input
+        type="file"
+        #fileInput
+        accept="image/jpeg,image/png,image/webp"
+        (change)="onFileSelected($event)"
+        hidden
+      />
+
+      <div class="tray-actions">
+        <button class="btn btn-ghost" type="button" (click)="reset()" [disabled]="!selectedFile && !result">
+          Clear
+        </button>
+        <button class="btn btn-primary" type="button" (click)="analyze()" [disabled]="!selectedFile || loading">
+          <span *ngIf="!loading">Diagnose leaf</span>
+          <span *ngIf="loading">Analyzing…</span>
+        </button>
+      </div>
+
+      <p class="error" *ngIf="errorMsg">{{ errorMsg }}</p>
+    </section>
+
+    <!-- Field notes panel -->
+    <section class="panel notes">
+      <h2 class="panel-label">02 — Field notes</h2>
+
+      <div class="empty-state" *ngIf="!result && !loading">
+        <p>Your diagnosis will appear here once you analyze a photo.</p>
+      </div>
+
+      <div class="loading-state" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Reading the leaf…</p>
+      </div>
+
+      <div class="result" *ngIf="result && !loading">
+        <div class="result-top">
+          <div class="gauge">
+            <svg viewBox="0 0 140 140">
+              <circle class="gauge-track" cx="70" cy="70" r="58" />
+              <circle
+                class="gauge-value"
+                [class.healthy]="result.is_healthy"
+                cx="70"
+                cy="70"
+                r="58"
+                [style.stroke-dasharray]="circumference"
+                [style.stroke-dashoffset]="dashOffset(result.confidence)"
+              />
+            </svg>
+            <div class="gauge-readout">
+              <span class="gauge-number">{{ result.confidence }}<span class="gauge-percent">%</span></span>
+              <span class="gauge-label">confidence</span>
+            </div>
+          </div>
+
+          <div class="verdict">
+            <span class="status-chip" [class.healthy]="result.is_healthy" [class.sick]="!result.is_healthy">
+              {{ result.is_healthy ? 'Healthy' : 'Disease detected' }}
+            </span>
+            <h3 class="verdict-name">{{ result.display_name }}</h3>
+            <p class="verdict-crop">{{ result.crop }}</p>
+          </div>
+        </div>
+
+        <p class="description">{{ result.description }}</p>
+
+        <div class="recommendation">
+          <p class="recommendation-label">Recommended action</p>
+          <p class="recommendation-text">{{ result.recommendation }}</p>
+        </div>
+
+        <div class="ranked">
+          <p class="ranked-label">Other possibilities</p>
+          <div class="rank-row" *ngFor="let p of result.top_predictions">
+            <span class="rank-name">{{ p.display_name }}</span>
+            <div class="rank-bar-track">
+              <div class="rank-bar-fill" [style.width.%]="p.confidence"></div>
+            </div>
+            <span class="rank-pct">{{ p.confidence }}%</span>
+          </div>
+        </div>
+
+        <p class="meta">Inference time: {{ result.inference_time_ms }} ms</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Model: best_model_finetuned.keras · 17 classes · Paddy · Sugarcane · Wheat</p>
+  </footer>
+</div>
